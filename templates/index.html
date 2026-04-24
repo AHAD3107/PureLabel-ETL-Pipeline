@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>PureLabel | Scanner</title>
+    <link href="https://cdn.jsdelivr.net/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Custom "Tech Startup" CSS */
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f3f7f9; /* Soft tech background */
+            color: #2b3452;
+        }
+        .navbar-custom {
+            background-color: white;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+        }
+        .navbar-brand {
+            color: #10b981 !important; /* Emerald Green */
+            font-size: 1.5rem;
+        }
+        .glass-card {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.06);
+            border: none;
+            overflow: hidden;
+        }
+        .form-control {
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            padding: 12px;
+            background-color: #f8fafc;
+        }
+        .form-control:focus {
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+            border-color: #10b981;
+        }
+        .btn-gradient {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            border: none;
+            color: white;
+            border-radius: 12px;
+            padding: 12px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            transition: all 0.3s ease;
+        }
+        .btn-gradient:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(16, 185, 129, 0.3);
+            color: white;
+        }
+        .score-badge {
+            font-size: 2.5rem;
+            font-weight: 700;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+        .alert-custom {
+            border-radius: 15px;
+            border-left: 5px solid;
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-custom mb-5 py-3">
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="/">🌱 PureLabel</a>
+        <a class="btn btn-outline-secondary rounded-pill px-4 fw-bold" href="/analytics">📊 View Global Analytics</a>
+    </div>
+</nav>
+
+<div class="container" style="max-width: 850px;">
+    <div class="card glass-card mb-5">
+        <div class="card-body p-5">
+            <h2 class="text-center mb-2 fw-bold" style="color: #059669;">Label Scanner Engine</h2>
+            <p class="text-center text-muted mb-5">Extract and analyze physical nutrition labels using our ETL pipeline.</p>
+            
+            <form method="POST" action="/" enctype="multipart/form-data">
+                <div class="mb-4">
+                    <label class="form-label fw-bold text-secondary">Product Name (For Database)</label>
+                    <input class="form-control" type="text" name="product_name" required placeholder="e.g., Local Peanut Butter">
+                </div>
+                
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold text-secondary">Option 1: OCR Image Upload</label>
+                        <input class="form-control" type="file" name="label_image" accept="image/png, image/jpeg">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold text-secondary">Option 2: Raw Text Input</label>
+                        <textarea class="form-control" name="ingredients" rows="2" placeholder="e.g., Rolled oats, maltodextrin..."></textarea>
+                    </div>
+                </div>
+
+                <div class="d-grid mt-5">
+                    <button type="submit" class="btn btn-gradient btn-lg">Run Pipeline Analysis</button>
+                </div>
+            </form>
+
+            {% if error %}
+            <div class="alert alert-warning mt-4 rounded-3">{{ error }}</div>
+            {% endif %}
+
+            {% if score is defined %}
+            <hr class="my-5" style="opacity: 0.1;">
+            
+            <div class="text-center mb-4">
+                <h5 class="text-muted fw-bold text-uppercase tracking-wider">Cleanliness Score</h5>
+                <div class="score-badge {% if score > 70 %}text-success{% elif score > 40 %}text-warning{% else %}text-danger{% endif %}">
+                    {{ score }}%
+                </div>
+                <h4 class="mt-2 text-dark">{{ product_name }}</h4>
+            </div>
+            
+            {% if found_details %}
+                <div class="alert alert-danger alert-custom border-0 bg-danger bg-opacity-10 shadow-sm p-4">
+                    <h5 class="fw-bold text-danger mb-3">⚠️ Flagged Additives Found</h5>
+                    <ul class="mb-0 fs-6">
+                    {% for item, category in found_details.items() %}
+                        <li class="mb-2">
+                            <b class="text-dark">{{ item.title() }}</b>
+                            {% if found_sources is defined and found_sources.get(item) == 'web' %}
+                                <span class="badge bg-primary ms-2">🌐 Found via Web Search</span>
+                            {% endif %}
+                            <span class="text-muted">— {{ category }}</span>
+                        </li>
+                    {% endfor %}
+                    </ul>
+                </div>
+            {% else %}
+                <div class="alert alert-success alert-custom border-0 bg-success bg-opacity-10 shadow-sm p-4 text-center">
+                    <h5 class="fw-bold text-success mb-0">✅ Clean! No flagged additives found in our database.</h5>
+                </div>
+            {% endif %}
+
+            <div class="d-flex justify-content-between align-items-center mt-5">
+                <h6 class="fw-bold text-secondary mb-0">Raw OCR Data Extracted:</h6>
+                <form method="POST" action="/export" class="m-0">
+                    <input type="hidden" name="product_name" value="{{ product_name }}">
+                    <input type="hidden" name="score" value="{{ score }}">
+                    <input type="hidden" name="details" value="{% for i, c in found_details.items() %}{{ i }}: {{ c }} | {% endfor %}">
+                    <button type="submit" class="btn btn-sm btn-outline-dark rounded-pill px-3">⬇️ Export Report</button>
+                </form>
+            </div>
+            
+            <div class="p-4 mt-3 bg-light rounded-4 shadow-sm" style="line-height: 1.8; font-size: 0.95rem; border: 1px solid #eef2f5;">
+                {{ highlighted_text | safe }}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+</body>
+</html>

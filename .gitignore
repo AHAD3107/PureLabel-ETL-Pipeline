@@ -1,0 +1,11 @@
+# Python
+__pycache__/
+*.py[cod]
+venv/
+env/
+
+# Databases (We ignore the DB so we don't push user data to the public internet)
+purelabel.db
+
+# OS Files
+.DS_Store

@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>PureLabel | Analytics</title>
+    <link href="https://cdn.jsdelivr.net/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root{
+            --forest: #2f855a;
+            --emerald: #10b981;
+            --sage: #f4fcf7;
+            --ink: #1f2937;
+            --muted: #5b6b65;
+        }
+
+        body{
+            font-family: 'Poppins', sans-serif;
+            color: var(--ink);
+            background:
+                radial-gradient(circle at 1px 1px, rgba(16,185,129,0.13) 1px, rgba(0,0,0,0) 1px) 0 0 / 22px 22px,
+                linear-gradient(180deg, #ffffff 0%, var(--sage) 100%);
+            min-height: 100vh;
+        }
+
+        .navbar-premium{
+            background: rgba(255,255,255,0.75);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(16,185,129,0.16);
+        }
+
+        .brand-mark{
+            color: var(--forest) !important;
+            letter-spacing: 0.2px;
+        }
+
+        .btn-ghost{
+            border: 1px solid rgba(47,133,90,0.25);
+            color: var(--forest);
+            background: rgba(255,255,255,0.6);
+        }
+        .btn-ghost:hover{
+            border-color: rgba(47,133,90,0.35);
+            background: rgba(16,185,129,0.08);
+            color: var(--forest);
+        }
+
+        .hero{
+            padding: 28px 0 8px 0;
+        }
+        .hero h1{
+            font-weight: 800;
+            letter-spacing: -0.6px;
+            color: var(--forest);
+        }
+        .hero p{
+            color: var(--muted);
+        }
+
+        .glass-card{
+            background: rgba(255,255,255,0.78);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(16,185,129,0.14);
+            border-radius: 18px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.04);
+        }
+
+        .section-title{
+            font-weight: 700;
+            color: var(--ink);
+        }
+
+        .chip{
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 10px;
+            border-radius: 999px;
+            background: rgba(16,185,129,0.10);
+            color: var(--forest);
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+
+        .table-premium thead th{
+            color: var(--ink);
+            font-weight: 700;
+            border-bottom: 1px solid rgba(31,41,55,0.12) !important;
+        }
+        .table-premium tbody td{
+            color: var(--ink);
+            border-top: 1px solid rgba(31,41,55,0.06);
+        }
+        .table-premium tbody tr:hover{
+            background: rgba(16,185,129,0.06);
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-premium sticky-top">
+    <div class="container">
+        <a class="navbar-brand fw-bold brand-mark" href="/">🌱 PureLabel</a>
+        <a class="btn btn-ghost rounded-pill px-4 fw-bold" href="/">← Back to Scanner</a>
+    </div>
+</nav>
+
+<div class="container" style="max-width: 980px;">
+    <header class="hero text-center">
+        <div class="chip mx-auto mb-3">Organic Health-Tech Analytics</div>
+        <h1 class="mb-2">Global Ingredient Intelligence</h1>
+        <p class="mb-0">
+            Aggregated historical ETL signals from your SQLite scan logs—surfacing the most frequent additives detected across all processed labels.
+        </p>
+    </header>
+    
+    <div class="glass-card mt-4 p-4 p-md-5">
+        <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-3 mb-4">
+            <div>
+                <div class="section-title h5 mb-1">Top flagged additives</div>
+                <div class="text-muted">A premium, ring-style snapshot of your most common detections.</div>
+            </div>
+        </div>
+
+            {% if labels %}
+                <div class="row g-4 align-items-stretch">
+                    <div class="col-12 col-lg-6">
+                        <div class="glass-card p-4 h-100">
+                            <div class="text-muted fw-bold mb-3">Distribution</div>
+                            <div style="width: 100%; max-width: 420px; margin: 0 auto;">
+                                <canvas id="trendChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-lg-6">
+                        <div class="glass-card p-4 h-100">
+                            <div class="text-muted fw-bold mb-3">Raw counts</div>
+                            <div class="table-responsive">
+                                <table class="table table-premium align-middle mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Ingredient</th>
+                                            <th scope="col" class="text-end">Count</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for label in labels %}
+                                            <tr>
+                                                <td class="fw-semibold">{{ label }}</td>
+                                                <td class="text-end fw-bold">{{ counts[loop.index0] }}</td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <script>
+                    const ctx = document.getElementById('trendChart').getContext('2d');
+                    const naturalPalette = [
+                        '#2f855a', // Forest Green
+                        '#10b981', // Emerald
+                        '#84cc16', // Leaf
+                        '#f59e0b', // Amber
+                        '#fbbf24', // Honey
+                        '#fb7185', // Soft Rose
+                        '#ef4444', // Soft Red
+                        '#22c55e', // Fresh Green
+                    ];
+
+                    new Chart(ctx, {
+                        type: 'doughnut',
+                        data: {
+                                labels: {{ labels | tojson }},
+                                datasets: [{
+                                data: {{ counts | tojson }},
+                                backgroundColor: naturalPalette,
+                                borderColor: 'rgba(255,255,255,0.9)',
+                                borderWidth: 3,
+                                hoverOffset: 8
+                            }]
+                        },
+                        options: {
+                            cutout: '70%',
+                            responsive: true,
+                            maintainAspectRatio: true,
+                            plugins: {
+                                legend: {
+                                    position: 'bottom',
+                                    labels: {
+                                        usePointStyle: true,
+                                        pointStyle: 'circle',
+                                        boxWidth: 10,
+                                        boxHeight: 10,
+                                        padding: 18,
+                                        color: '#1f2937',
+                                        font: { family: 'Poppins', size: 12, weight: '600' }
+                                    }
+                                },
+                                tooltip: {
+                                    backgroundColor: 'rgba(17,24,39,0.92)',
+                                    titleColor: '#ffffff',
+                                    bodyColor: '#e5e7eb',
+                                    padding: 12
+                                }
+                            }
+                        }
+                    });
+                </script>
+            {% else %}
+                <div class="alert alert-info text-center border-0 shadow-sm mb-0">
+                    Not enough data to run Pandas aggregation yet. Scan some products first!
+                </div>
+            {% endif %}
+    </div>
+</div>
+
+</body>
+</html>
